@@ -18,6 +18,7 @@ MU_LOW  = 47   # mean payout of the "low" machine
 SIGMA_M = 15   # machine noise (std of each slot machine's payout)
 
 N_FRAMES = 12  # number of frames (observations) per trial
+LAST_SWITCH_FRAME = 10  # no switches after this frame (1-indexed, inclusive) — matches sequence_generation.py
 
 # ---------------------------------------------------------------------------
 # Simulation sweep parameters (used by 01_integrators_simulation.ipynb)
@@ -29,7 +30,7 @@ SIGMA_VALUES = [0, 10, 20, 30, 40, 50]          # internal noise levels to sweep
 # ---------------------------------------------------------------------------
 # Model parameters
 # ---------------------------------------------------------------------------
-K = 0.2   # default leak rate for leaky_integrator / confirmation_weighted_integrator
+K = 0.4   # default leak rate (value used for Figure 1 in the proposal) for leaky_integrator / confirmation_weighted_integrator
 
 # ---------------------------------------------------------------------------
 # Standalone sequence export parameters (used by sequence_generation.py)

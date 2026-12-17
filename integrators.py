@@ -49,6 +49,11 @@ def confirmation_weighted_integrator(d, epsilon, sigma, phi):
 
     This is causal: i depends only on d[0..t-1], never looks ahead.
 
+    Internal noise is added to the evidence BEFORE the sign and streak are
+    computed, so the streak is counted on what the observer actually
+    perceives. (Counting it on the clean d gave the model noise-free
+    information, letting it beat the perfect integrator at H = 0.)
+
     d       : array of shape (n_frames,) — evidence each frame
     epsilon : array of shape (n_frames,) — shared internal noise
     sigma   : float — internal noise scale
@@ -60,7 +65,9 @@ def confirmation_weighted_integrator(d, epsilon, sigma, phi):
     prev_sign = None
 
     for t in range(len(d)):
-        cur_sign = np.sign(d[t])
+        # perceived (noisy) evidence — sign and streak are computed on this
+        d_noisy = d[t] + np.sqrt(2) * sigma * epsilon[t]
+        cur_sign = np.sign(d_noisy)
 
         # does this frame continue the preceding run?
         if t > 0 and cur_sign != 0 and cur_sign == prev_sign:
@@ -68,8 +75,8 @@ def confirmation_weighted_integrator(d, epsilon, sigma, phi):
         else:
             streak = 0
 
-        mu = d[t] + cur_sign * phi * streak
-        L = L + mu + np.sqrt(2) * sigma * epsilon[t]
+        mu = d_noisy + cur_sign * phi * streak
+        L = L + mu
 
         prev_sign = cur_sign
 
@@ -129,16 +136,19 @@ def normative_integrator(d, epsilon, sigma, H,
     d       : array of shape (n_frames,) — evidence each frame (x_left - x_right)
     epsilon : array of shape (n_frames,) — shared internal noise draws ~ N(0,1)
     sigma   : float — internal noise scale (same units/scale as sigma_m)
-    H       : float — hazard rate used by the model. Typically the empirical
-              switch rate realized in this specific trial, rather than the
-              nominal generative H, so the model is given the actual realized
-              volatility of the sequence it is integrating.
+    H       : float — hazard rate used by the model (the simulation passes
+              the true generative H).
     mu_high : float — mean of high distribution
     mu_low  : float — mean of low distribution
     sigma_m : float — std of each machine
     returns : final belief L(12), log-odds that Left is high
+
+    LLR scaling: the noisy difference d_noisy has mean ±(mu_high - mu_low)
+    and variance 2*sigma_m^2 + 2*sigma^2, so the exact log-likelihood ratio
+    is (mu_high - mu_low) / (sigma_m^2 + sigma^2) * d_noisy. With sigma = 0
+    this reduces to the old (mu_high - mu_low) / sigma_m^2.
     """
-    coef = (mu_high - mu_low) / sigma_m ** 2
+    coef = (mu_high - mu_low) / (sigma_m ** 2 + sigma ** 2)
     L = 0.0
 
     for t in range(len(d)):
